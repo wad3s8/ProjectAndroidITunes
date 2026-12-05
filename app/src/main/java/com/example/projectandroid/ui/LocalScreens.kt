@@ -16,7 +16,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.projectandroid.R
 import com.example.projectandroid.data.CatalogFilters
-import com.example.projectandroid.domain.Track
 
 @Composable
 internal fun FiltersScreen(applied: CatalogFilters, onDone: (CatalogFilters) -> Unit) {
@@ -40,7 +39,7 @@ internal fun FiltersScreen(applied: CatalogFilters, onDone: (CatalogFilters) -> 
 }
 
 @Composable
-internal fun FavoritesScreen(tracks: List<Track>?, onTrackClick: (Track) -> Unit) {
+internal fun FavoritesScreen(tracks: List<TrackUiModel>?, onTrackClick: (TrackUiModel) -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text(stringResource(R.string.favorites), style = MaterialTheme.typography.headlineLarge) }

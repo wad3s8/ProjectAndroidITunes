@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 data class CatalogUiState(
     val query: String = "Daft Punk",
     val submittedQuery: String = "Daft Punk",
-    val tracks: List<Track> = emptyList(),
+    val tracks: List<TrackUiModel> = emptyList(),
     val isLoading: Boolean = true,
     val error: FailureReason? = null,
 )
@@ -51,7 +51,7 @@ class CatalogViewModel(
         state.value = state.value.copy(submittedQuery = term, tracks = emptyList(), isLoading = true, error = null)
         searchJob = viewModelScope.launch {
             try {
-                val tracks = searchTracks(term).filter(filters::matches)
+                val tracks = searchTracks(term).filter(filters::matches).map { it.toUiModel() }
                 state.value = state.value.copy(tracks = tracks, isLoading = false)
             } catch (error: CancellationException) { throw error }
             catch (error: Exception) {
@@ -63,7 +63,7 @@ class CatalogViewModel(
 }
 sealed interface DetailsUiState {
     data object Loading : DetailsUiState
-    data class Content(val track: Track) : DetailsUiState
+    data class Content(val track: TrackUiModel) : DetailsUiState
     data class Error(val reason: FailureReason) : DetailsUiState
     data object NotFound : DetailsUiState
 }
@@ -80,7 +80,7 @@ class DetailsViewModel(private val getTrack: GetTrackUseCase, savedStateHandle: 
         state.value = DetailsUiState.Loading
         job = viewModelScope.launch {
             try {
-                state.value = getTrack(id)?.let(DetailsUiState::Content) ?: DetailsUiState.NotFound
+                state.value = getTrack(id)?.let { DetailsUiState.Content(it.toUiModel()) } ?: DetailsUiState.NotFound
             } catch (error: CancellationException) { throw error }
             catch (error: Exception) {
                 state.value = DetailsUiState.Error((error as? TrackLoadingException)?.reason ?: FailureReason.InvalidResponse)
