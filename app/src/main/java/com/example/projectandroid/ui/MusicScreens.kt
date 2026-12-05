@@ -110,7 +110,7 @@ internal fun TrackRow(track: Track, onClick: () -> Unit) {
                 Text(track.collectionName, style = MaterialTheme.typography.labelSmall, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(formatDuration(track.trackTimeMillis), style = MaterialTheme.typography.labelMedium,
+            Text(track.duration, style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -118,7 +118,7 @@ internal fun TrackRow(track: Track, onClick: () -> Unit) {
 
 /** Decorative local vinyl artwork: deliberately no remote image loading. */
 @Composable
-private fun AlbumArtwork(track: Track, modifier: Modifier = Modifier) {
+private fun AlbumArtwork(track: TrackUiModel, modifier: Modifier = Modifier) {
     val colors = if (track.collectionName == "Discovery") {
         listOf(Color(0xFF263C78), Color(0xFF9861B0), Color(0xFFE0988C))
     } else {
@@ -247,8 +247,8 @@ private fun TrackDetails(track: Track) {
                 })
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Metric(stringResource(R.string.duration), formatDuration(track.trackTimeMillis), Modifier.weight(1f))
-            Metric(stringResource(R.string.price), formatPrice(track.trackPrice, track.currency), Modifier.weight(1f))
+            Metric(stringResource(R.string.duration), track.duration, Modifier.weight(1f))
+            Metric(stringResource(R.string.price), track.price, Modifier.weight(1f))
         }
         Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -256,7 +256,7 @@ private fun TrackDetails(track: Track) {
                     fontWeight = FontWeight.Bold)
                 Metadata(stringResource(R.string.genre), track.primaryGenreName ?: "—")
                 HorizontalDivider()
-                Metadata(stringResource(R.string.release_date), formatReleaseDate(track.releaseDate))
+                Metadata(stringResource(R.string.release_date), track.releaseDate)
                 HorizontalDivider()
                 Metadata(stringResource(R.string.album_number),
                     stringResource(R.string.track_position, track.trackNumber, track.trackCount))
