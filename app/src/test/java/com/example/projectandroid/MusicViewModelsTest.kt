@@ -8,6 +8,24 @@ import org.junit.Test
 import java.util.Locale
 
 class MusicViewModelsTest {
+    @Test fun viewModelsExposeFormattedDisplayValues() {
+        val previousLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.US)
+            val catalogTrack = CatalogViewModel(MockTrackRepository).uiState.value.tracks.first()
+            val details = DetailsViewModel(
+                MockTrackRepository, SavedStateHandle(mapOf("trackId" to catalogTrack.trackId)),
+            ).uiState.value as DetailsUiState.Content
+
+            assertEquals("4:34", catalogTrack.duration)
+            assertEquals("$1.29", details.track.price)
+            assertEquals("17 May 2013", details.track.releaseDate)
+            assertEquals(catalogTrack.duration, details.track.duration)
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
+    }
+
     @Test fun catalogItemsResolveToTheSameDetails() {
         val catalog = CatalogViewModel(MockTrackRepository).uiState.value.tracks
         assertTrue(catalog.size > 20)
