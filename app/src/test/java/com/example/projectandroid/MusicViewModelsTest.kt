@@ -5,6 +5,9 @@ import com.example.projectandroid.domain.*
 import com.example.projectandroid.ui.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
+import java.util.Locale
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.After
@@ -18,17 +21,61 @@ class MusicViewModelsTest {
 
     private class FakeRepository : TrackRepository {
         var failure = false
+        var tracks = emptyList<Track>()
         val terms = mutableListOf<String>()
         override suspend fun searchTracks(term: String, limit: Int): List<Track> {
             terms += term
             if (term == "slow") delay(1000)
             if (failure) throw TrackLoadingException(FailureReason.Connection, java.io.IOException())
-            return emptyList()
+            return tracks
         }
         override suspend fun getTrack(id: Long): Track? {
             if (failure) throw TrackLoadingException(FailureReason.Server, java.io.IOException())
-            return null
+            return tracks.find { it.trackId == id }
         }
+    }
+
+    private val sampleTrack = Track(
+        123L, "Song", "Artist", "Album", 1, 10, 274_000L, "Electronic",
+        "2013-05-17T07:00:00Z", 1.29, "USD", "USA", "notExplicit",
+        artworkUrl100 = "https://example.com/art.jpg",
+    )
+
+    @Test fun catalogAndDetailsExposeFormattedValuesAndPreserveFavoriteData() = runTest(dispatcher) {
+        val previousLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.US)
+            val repository = FakeRepository().apply { tracks = listOf(sampleTrack) }
+            val catalog = CatalogViewModel(SearchTracksUseCase(repository))
+            val details = DetailsViewModel(GetTrackUseCase(repository), SavedStateHandle(mapOf("trackId" to 123L)))
+            advanceUntilIdle()
+            val track = catalog.uiState.value.tracks.single()
+            assertEquals("4:34", track.duration)
+            assertEquals("$1.29", track.price)
+            assertEquals("17 May 2013", track.releaseDate)
+            assertEquals(track, (details.uiState.value as DetailsUiState.Content).track)
+            assertEquals(sampleTrack, track.source)
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
+    }
+
+    @Test fun favoritesMapUpdatesAndMissingMetadataBeforeDisplay() = runTest(dispatcher) {
+        val tracks = MutableStateFlow(listOf(sampleTrack))
+        val model = FavoritesViewModel(tracks)
+        assertNull(model.uiState.value)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect() }
+        runCurrent()
+        assertEquals("4:34", model.uiState.value!!.single().duration)
+        tracks.value = listOf(sampleTrack.copy(trackTimeMillis = null, trackPrice = null, releaseDate = null))
+        runCurrent()
+        val track = model.uiState.value!!.single()
+        assertEquals("—", track.duration)
+        assertEquals("—", track.price)
+        assertEquals("—", track.releaseDate)
+        tracks.value = emptyList()
+        runCurrent()
+        assertTrue(model.uiState.value!!.isEmpty())
     }
 
     @Test fun loadingErrorRetryAndEmptyResults() = runTest(dispatcher) {

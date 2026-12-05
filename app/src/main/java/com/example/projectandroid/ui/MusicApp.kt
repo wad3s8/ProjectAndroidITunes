@@ -24,7 +24,6 @@ import androidx.navigation.NavType
 import com.example.projectandroid.AppContainer
 import com.example.projectandroid.domain.GetTrackUseCase
 import com.example.projectandroid.domain.SearchTracksUseCase
-import com.example.projectandroid.domain.Track
 import com.example.projectandroid.MusicApplication
 import com.example.projectandroid.R
 import kotlinx.coroutines.launch
@@ -48,14 +47,17 @@ fun MusicApp(
     val catalog: CatalogViewModel = viewModel(factory = viewModelFactory {
         initializer { CatalogViewModel(searchTracks, createSavedStateHandle(), cache.applied.value) }
     })
-    val favorites by application.favorites.tracks.collectAsStateWithLifecycle(initialValue = null)
+    val favoritesModel: FavoritesViewModel = viewModel(factory = viewModelFactory {
+        initializer { FavoritesViewModel(application.favorites.tracks) }
+    })
+    val favorites by favoritesModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val saveError = stringResource(R.string.favorite_write_error)
-    val changeFavorite: (Track, Boolean) -> Unit = { track, selected ->
+    val changeFavorite: (TrackUiModel, Boolean) -> Unit = { track, selected ->
         scope.launch {
             try {
-                application.favorites.setFavorite(track, selected)
+                application.favorites.setFavorite(track.source, selected)
             } catch (error: SQLiteException) {
                 snackbar.showSnackbar(saveError)
             }
