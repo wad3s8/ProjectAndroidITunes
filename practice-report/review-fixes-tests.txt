@@ -1,0 +1,12 @@
+Проверка исправлений к практике №5 — 8 декабря 2026 года
+Unit-тесты: 16, ошибок: 0.
+Debug APK и AndroidTest APK: сборка успешна.
+Эмулятор: Android 17 (API 37).
+
+com.example.projectandroid.ExampleInstrumentedTest:.
+com.example.projectandroid.LocalStorageTest:...
+com.example.projectandroid.MusicNavigationTest:.....
+
+Time: 101.168
+
+OK (9 tests)

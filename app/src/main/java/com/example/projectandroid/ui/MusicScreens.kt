@@ -143,15 +143,15 @@ private fun AlbumArtwork(track: Track, modifier: Modifier = Modifier) {
 @Composable
 fun DetailsScreen(
     state: DetailsUiState, onBack: () -> Unit, onRetry: () -> Unit,
-    isFavorite: Boolean? = null, onFavoriteClick: (Track) -> Unit = {},
+    onFavoriteClick: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(stringResource(R.string.track_details)) },
             actions = {
-                if (state is DetailsUiState.Content && isFavorite != null) {
-                    TextButton(onClick = { onFavoriteClick(state.track) }) {
-                        Text(stringResource(if (isFavorite) R.string.remove_favorite else R.string.add_favorite))
+                if (state is DetailsUiState.Content && state.isFavorite != null) {
+                    TextButton(onClick = onFavoriteClick, enabled = !state.isSavingFavorite) {
+                        Text(stringResource(if (state.isFavorite) R.string.remove_favorite else R.string.add_favorite))
                     }
                 }
             },
@@ -192,6 +192,7 @@ private fun ErrorMessage(reason: FailureReason, onRetry: () -> Unit) {
             FailureReason.Server -> R.string.server_error
             FailureReason.RateLimit -> R.string.rate_limit_error
             FailureReason.InvalidResponse -> R.string.response_error
+            FailureReason.Storage -> R.string.favorite_read_error
         }))
         Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
     }

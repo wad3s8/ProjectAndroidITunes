@@ -14,5 +14,5 @@ class SearchTracksUseCase(private val repository: TrackRepository) {
 class GetTrackUseCase(private val repository: TrackRepository) {
     suspend operator fun invoke(id: Long): Track? = if (id > 0) repository.getTrack(id) else null
 }
-enum class FailureReason { Connection, Server, RateLimit, InvalidResponse }
+enum class FailureReason { Connection, Server, RateLimit, InvalidResponse, Storage }
 class TrackLoadingException(val reason: FailureReason, cause: Throwable) : Exception(cause)

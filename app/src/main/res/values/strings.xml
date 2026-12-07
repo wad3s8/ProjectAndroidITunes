@@ -42,4 +42,6 @@
     <string name="rate_limit_error">Слишком много запросов. Подождите минуту и повторите.</string>
     <string name="response_error">Не удалось прочитать ответ iTunes. Попробуйте ещё раз.</string>
     <string name="favorite_write_error">Не удалось сохранить изменение. Попробуйте ещё раз.</string>
+    <string name="favorite_read_error">Не удалось прочитать избранное. Попробуйте ещё раз.</string>
+    <string name="filters_write_error">Не удалось сохранить фильтры. Попробуйте ещё раз.</string>
 </resources>

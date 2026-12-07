@@ -80,7 +80,7 @@ class MusicViewModelsTest {
     @Test fun detailsErrorRetryNotFoundAndInvalidId() = runTest(dispatcher) {
         val repository = FakeRepository().apply { failure = true }
         val useCase = GetTrackUseCase(repository)
-        val model = DetailsViewModel(useCase, SavedStateHandle(mapOf("trackId" to 123L)))
+        val model = DetailsViewModel(useCase, SavedStateHandle(mapOf("trackId" to 123L)), FakeFavoritesRepository())
         assertEquals(DetailsUiState.Loading, model.uiState.value)
         advanceUntilIdle()
         assertEquals(DetailsUiState.Error(FailureReason.Server), model.uiState.value)
@@ -88,7 +88,7 @@ class MusicViewModelsTest {
         model.retry()
         advanceUntilIdle()
         assertEquals(DetailsUiState.NotFound, model.uiState.value)
-        assertEquals(DetailsUiState.NotFound, DetailsViewModel(useCase, SavedStateHandle()).uiState.value)
+        assertEquals(DetailsUiState.NotFound, DetailsViewModel(useCase, SavedStateHandle(), FakeFavoritesRepository()).uiState.value)
     }
 
     @Test fun optionalMetadataIsSafeToDisplay() {
