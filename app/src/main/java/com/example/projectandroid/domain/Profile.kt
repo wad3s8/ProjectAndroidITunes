@@ -1,6 +1,7 @@
 package com.example.projectandroid.domain
 
-data class Profile(val name: String = "", val avatar: String = "", val resume: String = "")
+data class Profile(val name: String = "", val avatar: String = "", val resume: String = "",
+    val favoriteTime: String = "")
 data class LocalDocument(val uri: String, val mime: String)
 
 interface ProfileRepository {

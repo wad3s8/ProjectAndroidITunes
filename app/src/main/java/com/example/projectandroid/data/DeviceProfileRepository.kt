@@ -23,11 +23,17 @@ class DeviceProfileRepository(private val context: Context) : ProfileRepository 
         prefs.getString("name", "").orEmpty(),
         prefs.getString("avatar", "").orEmpty(),
         prefs.getString("resume", "").orEmpty(),
+        prefs.getString("favoriteTime", "").orEmpty(),
     )
 
     override suspend fun save(profile: Profile) = withContext(Dispatchers.IO) {
+        val reminders = LessonReminder(context)
+        check(reminders.canSchedule()) { "Exact alarms are disabled" }
+        require(LessonTime.isValid(profile.favoriteTime))
         if (!prefs.edit().putString("name", profile.name).putString("avatar", profile.avatar)
-                .putString("resume", profile.resume).commit()) throw IOException("Profile write failed")
+                .putString("resume", profile.resume).putString("favoriteTime", profile.favoriteTime)
+                .commit()) throw IOException("Profile write failed")
+        reminders.schedule(profile)
     }
 
     override fun newCameraPhoto(): String {
