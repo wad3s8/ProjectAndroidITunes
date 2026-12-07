@@ -3,6 +3,7 @@ package com.example.projectandroid
 import android.content.Context
 import android.content.ContextWrapper
 import android.net.Uri
+import android.os.Build
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.SavedStateHandle
@@ -21,6 +22,12 @@ class ProfileTest {
     }
 
     @Test fun savesFieldsTogetherAndDiscardsNextEdit() {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        if (Build.VERSION.SDK_INT >= 33) automation.grantRuntimePermission(context.packageName, "android.permission.POST_NOTIFICATIONS")
+        if (Build.VERSION.SDK_INT >= 31) automation.executeShellCommand(
+            "appops set ${context.packageName} SCHEDULE_EXACT_ALARM allow").use {
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes()
+        }
         context.getSharedPreferences("profile", Context.MODE_PRIVATE).edit().clear().commit()
         val repository = DeviceProfileRepository(context)
         val model = ProfileViewModel(repository, SavedStateHandle())
@@ -28,6 +35,15 @@ class ProfileTest {
         compose.onNodeWithContentDescription("Редактировать профиль").performClick()
         compose.onNodeWithText("ФИО").performTextInput("Captain Smollett")
         compose.onNodeWithText("Ссылка на резюме").performTextInput("example.org/cv.pdf")
+        compose.onNodeWithContentDescription("Готово").assertIsNotEnabled()
+        compose.onNodeWithText("Время любимой пары").performTextInput("25:99")
+        compose.onNodeWithContentDescription("Готово").assertIsNotEnabled()
+        compose.onNodeWithText("Время любимой пары").performTextReplacement("23:59")
+        compose.onNodeWithContentDescription("Выбрать время").performClick()
+        androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withId(android.R.id.button1))
+            .inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog())
+            .perform(androidx.test.espresso.action.ViewActions.click())
+        compose.onNodeWithText("23:59").assertExists()
         compose.onNodeWithContentDescription("Готово").performClick()
         compose.waitUntil { !model.editing }
         compose.onNodeWithText("Captain Smollett").assertIsDisplayed()
@@ -38,6 +54,7 @@ class ProfileTest {
         val restored = DeviceProfileRepository(context).read()
         assertEquals("Captain Smollett", restored.name)
         assertEquals("https://example.org/cv.pdf", restored.resume)
+        assertEquals("23:59", restored.favoriteTime)
     }
 
     @Test fun cancelledCaptureAfterRecreationReleasesOnlyPendingPhoto() {

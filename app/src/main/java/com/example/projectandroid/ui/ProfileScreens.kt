@@ -1,6 +1,9 @@
 package com.example.projectandroid.ui
 
 import android.content.ActivityNotFoundException
+import android.Manifest
+import android.app.TimePickerDialog
+import android.provider.Settings
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -34,6 +37,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.projectandroid.R
+import com.example.projectandroid.data.LessonReminder
+import java.util.Calendar
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -44,6 +50,24 @@ fun ProfileScreen(model: ProfileViewModel) {
     val context = LocalContext.current
     val editing = model.editing
     var sources by rememberSaveable { mutableStateOf(false) }
+    var reminderAccess by rememberSaveable { mutableStateOf(false) }
+    val reminders = remember(context) { LessonReminder(context) }
+    val saveWithAlarmAccess: () -> Unit = {
+        if (reminders.canSchedule()) model.save() else reminderAccess = true
+    }
+    val notifications = rememberLauncherForActivityResult(RequestPermission()) { granted ->
+        if (granted && reminders.notificationsEnabled()) saveWithAlarmAccess()
+        else model.failed("Разрешите уведомления в настройках приложения и повторите сохранение")
+    }
+    val save: () -> Unit = {
+        when {
+            !reminders.notificationsEnabled() && Build.VERSION.SDK_INT >= 33 ->
+                notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            !reminders.notificationsEnabled() ->
+                model.failed("Разрешите уведомления в настройках приложения и повторите сохранение")
+            else -> saveWithAlarmAccess()
+        }
+    }
     val gallery = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> uri?.let { model.gallery(it.toString()) } }
     val camera = rememberLauncherForActivityResult(TakePicture(), model::cameraResult)
     BackHandler(editing) { if (!model.busy) model.cancel() }
@@ -65,7 +89,8 @@ fun ProfileScreen(model: ProfileViewModel) {
                     Icon(painterResource(R.drawable.ic_back), "Назад")
                 }
             }, actions = {
-                IconButton(onClick = if (editing) model::save else model::edit, enabled = !model.busy) {
+                IconButton(onClick = if (editing) save else model::edit,
+                    enabled = !model.busy && (!editing || model.timeValid)) {
                     Icon(painterResource(if (editing) R.drawable.ic_done else R.drawable.ic_edit),
                         if (editing) "Готово" else "Редактировать профиль")
                 }
@@ -81,14 +106,48 @@ fun ProfileScreen(model: ProfileViewModel) {
                 OutlinedTextField(data.resume, model::resume, Modifier.fillMaxWidth(), enabled = !model.busy,
                     label = { Text("Ссылка на резюме") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                OutlinedTextField(data.favoriteTime, model::favoriteTime, Modifier.fillMaxWidth(),
+                    enabled = !model.busy, label = { Text("Время любимой пары") }, singleLine = true,
+                    placeholder = { Text("HH:mm") }, isError = !model.timeValid,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                    supportingText = {
+                        Text(if (!model.timeValid) "Введите время в формате HH:mm (00:00–23:59)"
+                            else "Сегодня. Если время прошло, уведомление придёт сразу.")
+                    },
+                    trailingIcon = {
+                        IconButton(enabled = !model.busy, onClick = {
+                            val now = Calendar.getInstance()
+                            val hour = if (model.timeValid) data.favoriteTime.substring(0, 2).toInt() else now.get(Calendar.HOUR_OF_DAY)
+                            val minute = if (model.timeValid) data.favoriteTime.substring(3).toInt() else now.get(Calendar.MINUTE)
+                            TimePickerDialog(context, { _, h, m ->
+                                model.favoriteTime(String.format(Locale.ROOT, "%02d:%02d", h, m))
+                            }, hour, minute, true).show()
+                        }) { Icon(painterResource(R.drawable.ic_clock), "Выбрать время") }
+                    })
             } else {
                 if (data.name.isNotEmpty()) Text(data.name, style = MaterialTheme.typography.headlineMedium)
+                if (data.favoriteTime.isNotEmpty()) Text("Время любимой пары: ${data.favoriteTime}")
                 Button(onClick = model::download, enabled = data.resume.isNotEmpty() && !model.busy) { Text("Резюме") }
             }
             if (model.busy) LinearProgressIndicator()
             model.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
     }
+
+    if (reminderAccess) AlertDialog(onDismissRequest = { reminderAccess = false },
+        title = { Text("Точное время напоминания") },
+        text = { Text("Разрешите будильники и напоминания, чтобы уведомление пришло вовремя. Затем вернитесь и нажмите «Готово».") },
+        confirmButton = {
+            TextButton(onClick = {
+                reminderAccess = false
+                if (Build.VERSION.SDK_INT >= 31) try {
+                    context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.parse("package:${context.packageName}")))
+                } catch (_: ActivityNotFoundException) {
+                    model.failed("Откройте настройки приложения и разрешите будильники и напоминания")
+                }
+            }) { Text("Открыть настройки") }
+        }, dismissButton = { TextButton(onClick = { reminderAccess = false }) { Text("Отмена") } })
 
     if (sources && editing) AlertDialog(onDismissRequest = { sources = false },
         title = { Text("Фото профиля") }, text = {

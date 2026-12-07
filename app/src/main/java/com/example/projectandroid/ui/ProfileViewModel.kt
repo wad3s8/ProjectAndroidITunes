@@ -15,7 +15,7 @@ class ProfileViewModel(private val repo: ProfileRepository, private val state: S
     var profile by mutableStateOf(repo.read())
         private set
     var draft by mutableStateOf(Profile(state["name"] ?: profile.name, state["avatar"] ?: profile.avatar,
-        state["resume"] ?: profile.resume))
+        state["resume"] ?: profile.resume, state["favoriteTime"] ?: profile.favoriteTime))
         private set
     var editing by mutableStateOf(state["editing"] ?: false)
         private set
@@ -31,6 +31,7 @@ class ProfileViewModel(private val repo: ProfileRepository, private val state: S
         state["name"] = value.name
         state["avatar"] = value.avatar
         state["resume"] = value.resume
+        state["favoriteTime"] = value.favoriteTime
         error = null
     }
 
@@ -46,6 +47,8 @@ class ProfileViewModel(private val repo: ProfileRepository, private val state: S
 
     fun name(value: String) = update(draft.copy(name = value))
     fun resume(value: String) = update(draft.copy(resume = value))
+    fun favoriteTime(value: String) = update(draft.copy(favoriteTime = value))
+    val timeValid: Boolean get() = LessonTime.isValid(draft.favoriteTime)
     fun failed(message: String) { error = message }
 
     private fun replacePhoto(uri: String) {
@@ -75,6 +78,10 @@ class ProfileViewModel(private val repo: ProfileRepository, private val state: S
 
     fun save() {
         if (busy) return
+        if (!timeValid) {
+            failed("Введите время в формате HH:mm")
+            return
+        }
         val entered = draft.resume.trim()
         val url = if (entered.isEmpty()) "" else {
             val candidate = if ("://" in entered) entered else "https://$entered"

@@ -1,0 +1,12 @@
+
+com.example.projectandroid.ExampleInstrumentedTest:.
+com.example.projectandroid.LessonReminderTest:.
+com.example.projectandroid.LocalStorageTest:..
+com.example.projectandroid.MusicNavigationTest:...
+com.example.projectandroid.ProfileTest:..
+
+Time: 63.685
+
+OK (9 tests)
+
+
